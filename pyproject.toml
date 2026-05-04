@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "customer-ticket-agent"
+version = "0.1.0"
+description = "Customer support ticket triage agent with rules fallback and optional OpenAI structured output."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Codex" }]
+dependencies = []
+
+[project.optional-dependencies]
+openai = [
+  "openai>=1.99.0",
+  "pydantic>=2.7.0"
+]
+api = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0"
+]
+dev = []
+
+[project.scripts]
+support-ticket-agent = "support_ticket_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,3 @@
+{"id":"T-1001","customer_name":"王琳","email":"lin@example.com","subject":"重复扣费","body":"我本月被扣了两次费用，请尽快退款。"}
+{"id":"T-1002","customer_name":"Alex","email":"alex@example.com","subject":"Cannot log in","body":"I reset my password twice but still cannot access my account. We need to process orders today."}
+{"id":"T-1003","customer_name":"Mei","email":"mei@example.com","subject":"API timeout","body":"The webhook integration fails with timeout errors after 2026-05-01. Request id req_123."}
