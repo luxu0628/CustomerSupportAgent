@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from contextlib import suppress
 from pathlib import Path
-from typing import Any
+from tempfile import NamedTemporaryFile
+from typing import Any, TextIO
 
 from support_ticket_agent.agent import SupportTicketAgent
 from support_ticket_agent.models import Ticket
@@ -59,27 +61,42 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run_batch(agent: SupportTicketAgent, input_path: Path, output_path: Path | None) -> int:
-    decisions: list[dict[str, Any]] = []
-    with input_path.open("r", encoding="utf-8") as handle:
-        for line_number, line in enumerate(handle, start=1):
-            if not line.strip():
-                continue
-            try:
-                ticket = Ticket.from_dict(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
-            decisions.append(agent.analyze(ticket).to_dict())
-
-    serialized = "\n".join(json.dumps(item, ensure_ascii=False) for item in decisions)
     if output_path:
-        output_path.write_text(serialized + ("\n" if serialized else ""), encoding="utf-8")
+        temp_path: Path | None = None
+        try:
+            with (
+                input_path.open("r", encoding="utf-8") as input_handle,
+                NamedTemporaryFile("w", encoding="utf-8", delete=False, dir=output_path.parent, prefix=f"{output_path.name}.", suffix=".tmp") as temp_handle,
+            ):
+                temp_path = Path(temp_handle.name)
+                _write_batch_output(agent, input_handle, temp_handle)
+            temp_path.replace(output_path)
+        except Exception:
+            if temp_path is not None:
+                with suppress(FileNotFoundError):
+                    temp_path.unlink()
+            raise
     else:
-        sys.stdout.write(serialized + ("\n" if serialized else ""))
+        with input_path.open("r", encoding="utf-8") as input_handle:
+            _write_batch_output(agent, input_handle, sys.stdout)
     return 0
 
 
 def _write_json(data: dict[str, Any]) -> None:
     sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def _write_batch_output(agent: SupportTicketAgent, input_handle: TextIO, output_handle: TextIO) -> None:
+    for line_number, line in enumerate(input_handle, start=1):
+        if not line.strip():
+            continue
+        try:
+            ticket = Ticket.from_dict(json.loads(line))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
+
+        output_handle.write(json.dumps(agent.analyze(ticket).to_dict(), ensure_ascii=False))
+        output_handle.write("\n")
 
 
 if __name__ == "__main__":

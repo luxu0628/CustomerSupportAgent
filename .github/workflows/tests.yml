@@ -12,4 +12,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install -e .
       - run: python -m unittest discover -s tests
+      - run: python -m support_ticket_agent.cli analyze --engine rules --subject "Cannot log in" --body "I reset my password twice but still cannot access my account."
